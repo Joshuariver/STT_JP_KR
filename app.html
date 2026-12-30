@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일본어 → 한국어 자막</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  input[type=file] { display: block; width: 100%; box-sizing: border-box; padding: 2rem 1rem; border: 2px dashed #888; border-radius: 8px; }
+  label { display: block; margin: .6rem 0; }
+  button { font: inherit; padding: .5rem 1.5rem; }
+  pre { background: #f3f3f3; padding: 1rem; white-space: pre-wrap; word-break: break-all; max-height: 16rem; overflow: auto; }
+</style>
+<h1>MP3 → 일본어·한국어 자막</h1>
+<form id="form">
+  <label for="files">MP3 파일 (여러 개 선택하거나 끌어다 놓기)</label>
+  <input type="file" id="files" accept=".mp3,audio/mpeg" multiple required>
+  <label><input type="checkbox" id="local"> 로컬 번역 — 자막을 밖으로 보내지 않음</label>
+  <label><input type="checkbox" id="force"> 덮어쓰기 — 있는 SRT를 다시 만듦</label>
+  <p id="notice"></p>
+  <button id="start">자막 만들기</button>
+</form>
+<pre id="log" aria-live="polite" hidden></pre>
+<ul id="links"></ul>
+<script>
+const $ = id => document.getElementById(id);
+const notice = () => $("notice").textContent = $("local").checked
+  ? "이 PC에서만 번역합니다. 느립니다."
+  : "일본어 자막 본문이 Google(Gemini)로 전송됩니다. 성인물·회의 녹음은 로컬 번역을 켜세요.";
+$("local").onchange = notice;
+notice();
+
+async function post(url, body) {
+  const response = await fetch(url, { method: "POST", headers: { "X-App": "subtitle" }, body });
+  if (!response.ok) throw new Error(await response.text() || response.status);
+  return response;
+}
+
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  const log = $("log");
+  const say = text => { log.textContent += text; log.scrollTop = log.scrollHeight; };
+  log.hidden = false;
+  log.textContent = "";
+  $("links").replaceChildren();
+  $("start").disabled = true;
+  try {
+    const keys = [];
+    for (const file of $("files").files) {
+      say(`올리는 중: ${file.name}\n`);
+      keys.push(await (await post("/upload?name=" + encodeURIComponent(file.name), file)).text());
+    }
+    const run = await post("/run", JSON.stringify({ files: keys, local: $("local").checked, force: $("force").checked }));
+    const reader = run.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let chunk; !(chunk = await reader.read()).done;) say(chunk.value);
+    for (const key of keys) {
+      for (const lang of ["ja", "ko"]) {
+        const srt = key.replace(/\.mp3$/i, `.${lang}.srt`);
+        const url = "/file?key=" + encodeURIComponent(srt);
+        if (!(await fetch(url)).ok) continue;
+        const link = Object.assign(document.createElement("a"), { href: url, textContent: srt.split("/")[1] });
+        const item = document.createElement("li");
+        item.append(link);
+        $("links").append(item);
+      }
+    }
+    say("끝\n");
+  } catch (error) {
+    say(`실패: ${error.message}\n`);
+  } finally {
+    $("start").disabled = false;
+  }
+};
+</script>
+</html>

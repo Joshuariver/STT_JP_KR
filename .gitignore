@@ -8,3 +8,5 @@ __pycache__/
 .tdd/
 # 버리는 프로토타입
 .scratch/*/prototype/
+# 웹 화면에서 올린 파일과 결과
+web_output/

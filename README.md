@@ -55,6 +55,14 @@ python subtitle.py --force 파일.mp3          # 있는 SRT를 덮어쓰기
 - 번역에 실패한 자막은 `(불명확)`과 일본어 원문을 남기고, 끝에 번호를 출력한다.
 - 번역 도중 오류로 멈추면 `ko.srt`는 저장되지 않는다.
 
+## 웹 화면
+
+```powershell
+python app.py
+```
+
+브라우저에서 `http://127.0.0.1:8765`가 열린다. MP3를 올리고 로컬 번역, 덮어쓰기를 고른 뒤 SRT를 내려받는다. 올린 파일과 결과는 `web_output/`에 남으며 자동으로 지우지 않는다. 이 PC에서만 접속할 수 있다.
+
 ## 개인정보
 
 - 기본 실행은 **일본어 자막 본문을 Google로 보낸다.** `gemini-4-neon`은 유료 전용이다. 무료 등급이 있는 모델로 바꾸면, 무료 등급에서 보낸 내용은 Google 제품 개선에 쓰인다.
@@ -79,6 +87,7 @@ python -m unittest -q test_subtitle
 | 경로 | 내용 |
 | --- | --- |
 | `subtitle.py` | 프로그램 |
+| `app.py`, `app.html` | 웹 화면 |
 | `AGENTS.md` | 코딩 에이전트(Claude Code, Codex, Antigravity)용 안내 |
 | `GLOSSARY.md`, `docs/adr/` | 용어와 결정 기록 |
 | `Kanaria_사용법.md` | Kanaria 사용법 |
