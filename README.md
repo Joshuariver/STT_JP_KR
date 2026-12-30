@@ -29,7 +29,7 @@ cd STT_JP_KR
 powershell -ExecutionPolicy Bypass -File .\set_gemini_key.ps1
 ```
 
-키를 입력하면 사용자 환경 변수 `GEMINI_API_KEY`에 저장한다. 저장 후 터미널을 새로 연다. 모델은 `gemini-3.5-flash-lite`이며 `GEMINI_MODEL`로 바꿀 수 있다.
+키를 입력하면 사용자 환경 변수 `GEMINI_API_KEY`에 저장한다. 저장 후 터미널을 새로 연다. 모델은 `gemini-4-neon`이며 `GEMINI_MODEL`로 바꿀 수 있다.
 
 ### 로컬 번역 (`--local`을 쓸 때만)
 
@@ -57,7 +57,7 @@ python subtitle.py --force 파일.mp3          # 있는 SRT를 덮어쓰기
 
 ## 개인정보
 
-- 기본 실행은 **일본어 자막 본문을 Google로 보낸다.** Gemini 무료 등급은 보낸 내용을 Google 제품 개선에 사용한다.
+- 기본 실행은 **일본어 자막 본문을 Google로 보낸다.** `gemini-4-neon`은 유료 전용이다. 무료 등급이 있는 모델로 바꾸면, 무료 등급에서 보낸 내용은 Google 제품 개선에 쓰인다.
 - 성인물, 회의 녹음처럼 밖으로 보낼 수 없는 파일은 `--local`을 쓴다.
 
 ## 측정값
@@ -66,7 +66,8 @@ Intel Core Ultra 5 125H, RAM 16GB, Intel Arc 내장 GPU에서 뉴스 음성으�
 
 | 항목 | 결과 |
 | --- | --- |
-| 3분 38초 뉴스, 인식 + Gemini 번역 | 약 22초 |
+| 3분 38초 뉴스, 인식 + Gemini 번역 (`gemini-4-neon`) | 약 250초 |
+| 같은 파일, `gemini-3.5-flash-lite` | 약 22초 |
 | 로컬 번역(GPU) | 자막당 약 5.5초 |
 
 ## 개발

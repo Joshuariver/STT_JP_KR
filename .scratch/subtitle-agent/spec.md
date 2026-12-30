@@ -7,7 +7,7 @@ Status: ready-for-agent
 ## 합의한 내용 (2026-12-30)
 
 - 형태: Python 명령줄 프로그램과 `AGENTS.md`. CLI별 전용 기능에 의존하지 않는다.
-- 처리: 음성 인식은 로컬. 번역은 기본이 Gemini API(`gemini-3.5-flash-lite`, `GEMINI_API_KEY`), `--local`이면 로컬 모델. 거부된 자막은 자동 전환 없이 실패 표시만 남긴다.
+- 처리: 음성 인식은 로컬. 번역은 기본이 Gemini API(`gemini-4-neon`, `GEMINI_API_KEY`), `--local`이면 로컬 모델. 거부된 자막은 자동 전환 없이 실패 표시만 남긴다.
 - 입력: MP3 파일 여러 개를 인자로 받아 순서대로 처리. 폴더 감시와 병렬 처리는 없음.
 - 출력: MP3 옆에 `이름.ja.srt`, `이름.ko.srt`. 있으면 건너뛰고 `--force`일 때만 덮어쓴다.
 - 결과물: 검수용 초벌 자막.

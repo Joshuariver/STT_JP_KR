@@ -241,7 +241,7 @@ def main():
         stream.reconfigure(encoding=None if stream.isatty() else "utf-8", errors="replace")
     errors = 0
     translator = (Translator(args.model) if args.local
-                  else GeminiTranslator(os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"))
+                  else GeminiTranslator(os.environ.get("GEMINI_MODEL") or "gemini-4-neon"))
     print("번역: 로컬" if args.local else f"번역: Gemini ({translator.model}), 자막 본문이 Google로 전송됩니다")
     with translator as translate:
         for mp3 in args.mp3:
