@@ -2,16 +2,16 @@
 
 Status: ready-for-agent
 
-용어는 `GLOSSARY.md`, 로컬 처리 결정은 `docs/adr/0001-local-only-processing.md`를 따른다. 인식 방법은 `Kanaria_사용법.md` 참고.
+용어는 `GLOSSARY.md`, 로컬 처리 결정은 `docs/adr/0002-cloud-translation-by-default.md`를 따른다. 인식 방법은 `Kanaria_사용법.md` 참고.
 
 ## 합의한 내용 (2026-12-30)
 
 - 형태: Python 명령줄 프로그램과 `AGENTS.md`. CLI별 전용 기능에 의존하지 않는다.
-- 처리: 음성 인식과 번역 모두 로컬.
+- 처리: 음성 인식은 로컬. 번역은 기본이 Gemini API(`gemini-3.5-flash-lite`, `GEMINI_API_KEY`), `--local`이면 로컬 모델. 거부된 자막은 자동 전환 없이 실패 표시만 남긴다.
 - 입력: MP3 파일 여러 개를 인자로 받아 순서대로 처리. 폴더 감시와 병렬 처리는 없음.
 - 출력: MP3 옆에 `이름.ja.srt`, `이름.ko.srt`. 있으면 건너뛰고 `--force`일 때만 덮어쓴다.
 - 결과물: 검수용 초벌 자막.
-- 번역 실행: llama.cpp `llama-server`를 필요할 때 켜고 끝나면 끈다. 모델은 설정값.
+- 로컬 번역 실행: llama.cpp `llama-server`를 필요할 때 켜고 끝나면 끈다. 모델은 설정값.
 - 번역 실패(누락, 일본어 그대로, 거부): 해당 자막만 한 번 재시도하고, 그래도 실패하면 `(불명확)`과 일본어 원문을 남긴다. 끝에 실패한 번호를 출력한다. 자막 개수와 시간은 일본어 자막과 항상 같다.
 - 화면 출력: 진행률, 파일 경로, 실패한 번호만. 자막 내용은 출력하지 않는다.
 - 첫 버전에서 제외: 고유명사 사전.

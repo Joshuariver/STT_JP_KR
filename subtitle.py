@@ -1,4 +1,4 @@
-"""MP3 → 일본어 SRT(Kanaria) → 한국어 SRT(로컬 LLM). 사용법은 AGENTS.md."""
+"""MP3 → 일본어 SRT(Kanaria) → 한국어 SRT(Gemini, --local이면 로컬 LLM). 사용법은 AGENTS.md."""
 import argparse
 import glob
 import json
@@ -121,8 +121,50 @@ def recognize(mp3):
     return "\n".join(blocks)
 
 
-# 시스템 프록시를 타면 자막이 PC 밖으로 나갈 수 있다 (ADR 0001)
+# 시스템 프록시를 타면 자막이 PC 밖으로 나갈 수 있다 (ADR 0002, --local)
 LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+ASK = ("Translate the following text into Korean. Note that you should only output "
+       "the translated result without any additional explanation:\n\n")
+
+
+class GeminiTranslator:
+    """기본 번역기. 자막 본문을 Google로 보낸다. 거부된 자막은 빈 문자열을 돌려줘 실패로 표시되게 한다."""
+
+    def __init__(self, model):
+        self.model = model
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        pass
+
+    def __call__(self, text, attempt):
+        key = os.environ.get("GEMINI_API_KEY")
+        if not key:
+            raise RuntimeError("GEMINI_API_KEY가 없습니다. 키를 설정하거나 --local을 쓰세요.")
+        body = {"contents": [{"role": "user", "parts": [{"text": ASK + text}]}]}
+        request = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
+            data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key})
+        for wait in (5, 15, 30, 60, 60, None):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    reply = json.load(response)
+                break
+            except urllib.error.HTTPError as error:
+                if error.code not in (429, 500, 502, 503, 504) or wait is None:
+                    # 응답 본문에는 자막이 섞일 수 있어 상태 코드만 알린다
+                    hint = " (결제 또는 크레딧 확인 필요. --local로는 바로 번역할 수 있습니다)" if error.code == 402 else ""
+                    raise RuntimeError(f"Gemini 요청 실패: HTTP {error.code}{hint}") from None
+                print(f"  Gemini HTTP {error.code}, {wait}초 뒤 다시 시도", flush=True)
+                time.sleep(wait)
+        candidate = (reply.get("candidates") or [{}])[0]
+        if candidate.get("finishReason") != "STOP":  # 거부(promptFeedback만 옴)나 잘린 응답
+            return ""
+        return "".join(part.get("text", "") for part in candidate.get("content", {}).get("parts", []))
 
 
 class Translator:
@@ -164,9 +206,7 @@ class Translator:
     def __call__(self, text, attempt):
         if not self.server:
             self._start()
-        prompt = ("Translate the following text into Korean. Note that you should only output "
-                  "the translated result without any additional explanation:\n\n" + text)
-        body = {"messages": [{"role": "user", "content": prompt}], "temperature": 0.7, "top_p": 0.6,
+        body = {"messages": [{"role": "user", "content": ASK + text}], "temperature": 0.7, "top_p": 0.6,
                 "top_k": 20, "repeat_penalty": 1.05, "max_tokens": 512, "seed": 1 + attempt}
         request = urllib.request.Request(self.url + "/v1/chat/completions", data=json.dumps(body).encode(),
                                          headers={"Content-Type": "application/json"})
@@ -183,16 +223,21 @@ def _progress(done, total):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="MP3 → 일본어 SRT → 한국어 SRT (전부 로컬)")
+    parser = argparse.ArgumentParser(description="MP3 → 일본어 SRT → 한국어 SRT (번역: Gemini, --local이면 로컬)")
     parser.add_argument("mp3", nargs="+", type=Path)
     parser.add_argument("--force", action="store_true", help="있는 SRT를 덮어쓴다")
+    parser.add_argument("--local", action="store_true", help="자막을 밖으로 보내지 않고 로컬 모델로 번역한다")
     parser.add_argument("--model", default=os.environ.get("SUBTITLE_MODEL") or os.path.expandvars(
-        r"%LOCALAPPDATA%\hy-mt2\Hy-MT2-7B-Q4_K_M.gguf"), help="번역 GGUF 모델 (환경 변수 SUBTITLE_MODEL)")
+        r"%LOCALAPPDATA%\hy-mt2\Hy-MT2-7B-Q4_K_M.gguf"), help="--local의 GGUF 모델 (환경 변수 SUBTITLE_MODEL)")
     args = parser.parse_args()
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(errors="replace")  # cp949 콘솔에서 일본어 파일명이 있어도 죽지 않게
+        # 콘솔에는 그 인코딩(cp949)대로, 파이프(CLI 에이전트)에는 UTF-8로. 일본어 파일명이 있어도 죽지 않게
+        stream.reconfigure(encoding=None if stream.isatty() else "utf-8", errors="replace")
     errors = 0
-    with Translator(args.model) as translate:
+    translator = (Translator(args.model) if args.local
+                  else GeminiTranslator(os.environ.get("GEMINI_MODEL") or "gemini-3.5-flash-lite"))
+    print("번역: 로컬" if args.local else f"번역: Gemini ({translator.model}), 자막 본문이 Google로 전송됩니다")
+    with translator as translate:
         for mp3 in args.mp3:
             print(mp3, flush=True)
             try:
