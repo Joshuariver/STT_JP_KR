@@ -1,0 +1,10 @@
+# 음성과 자막은 커밋하지 않는다
+*.mp3
+*.srt
+*.part
+
+__pycache__/
+*.log
+.tdd/
+# 버리는 프로토타입
+.scratch/*/prototype/
