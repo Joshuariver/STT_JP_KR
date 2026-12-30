@@ -129,6 +129,11 @@ ASK = ("Translate the following text into Korean. Note that you should only outp
        "the translated result without any additional explanation:\n\n")
 
 
+# 실측: 지시가 없으면 自民党의 党을 한자로 남기고 秋田市를 "가을시"로 옮겼다
+GEMINI_RULES = ("Write the translation entirely in Hangul: leave no Chinese characters or kana. "
+                "Render Japanese place, person and company names by their Japanese pronunciation, not their meaning.")
+
+
 class GeminiTranslator:
     """기본 번역기. 자막 본문을 Google로 보낸다. 거부된 자막은 빈 문자열을 돌려줘 실패로 표시되게 한다."""
 
@@ -145,7 +150,8 @@ class GeminiTranslator:
         key = os.environ.get("GEMINI_API_KEY")
         if not key:
             raise RuntimeError("GEMINI_API_KEY가 없습니다. 키를 설정하거나 --local을 쓰세요.")
-        body = {"contents": [{"role": "user", "parts": [{"text": ASK + text}]}]}
+        body = {"systemInstruction": {"parts": [{"text": GEMINI_RULES}]},
+                "contents": [{"role": "user", "parts": [{"text": ASK + text}]}]}
         request = urllib.request.Request(
             f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
             data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key})
